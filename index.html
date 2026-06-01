@@ -1,0 +1,711 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STKD · Competition Tracker</title>
+<style>
+  :root{
+    --paper:#ffffff; --bg:#f4f3ef; --ink:#1b1b19; --muted:#6f6e69; --faint:#9a9994;
+    --line:#e4e3df; --line2:#d2d1cc; --red:#d40000; --red-d:#9a0000; --red-bg:#fcecec;
+    --amber:#854f0b; --amber-bg:#faeeda; --green:#3b6d11; --green-bg:#eaf3de;
+    --r:8px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Helvetica Neue",Helvetica,system-ui,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  a{color:var(--red-d)}
+  h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 18px 80px}
+  .lbl{font-size:11px;letter-spacing:.10em;text-transform:uppercase;color:var(--muted);font-weight:700}
+
+  .top{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:2px solid var(--ink)}
+  .top-in{max-width:1040px;margin:0 auto;padding:12px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700}
+  .brand .mark{width:14px;height:22px;background:var(--red);display:inline-block;border-radius:1px}
+  .brand small{display:block;font-weight:400;color:var(--muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+  .top .spacer{flex:1}
+  select,input,button,textarea{font-family:inherit;font-size:14px}
+  .top select{padding:7px 9px;border:1px solid var(--line2);border-radius:var(--r);background:var(--paper);min-width:160px;max-width:230px}
+  .btn{border:1px solid var(--line2);background:var(--paper);color:var(--ink);padding:7px 11px;border-radius:var(--r);cursor:pointer;font-weight:600}
+  .btn:hover{border-color:var(--ink)}
+  .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .btn.primary:hover{background:#000}
+  .btn.danger{color:var(--red-d)}
+  .btn.danger:hover{border-color:var(--red);background:var(--red-bg)}
+  .btn.sm{padding:5px 9px;font-size:12.5px}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r)}
+  .card>h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:13px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+  .card>h2 .accent{width:8px;height:8px;background:var(--red);border-radius:50%}
+  .card .body{padding:14px 16px}
+  .field{margin-bottom:12px}.field:last-child{margin-bottom:0}
+  .field label{display:block;margin-bottom:4px}
+  .field input{width:100%;padding:8px 10px;border:1px solid var(--line2);border-radius:6px;background:var(--paper)}
+  .field input:focus{outline:none;border-color:var(--ink)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .member{display:grid;grid-template-columns:1.1fr .9fr 1.3fr auto;gap:8px;align-items:center;margin-bottom:8px}
+  .member input{width:100%;padding:7px 9px;border:1px solid var(--line2);border-radius:6px}
+  .member .x{border:1px solid var(--line2);background:var(--paper);border-radius:6px;cursor:pointer;width:30px;height:32px;color:var(--red-d);font-size:16px}
+  .member .x:hover{border-color:var(--red);background:var(--red-bg)}
+  @media(max-width:560px){.member{grid-template-columns:1fr 1fr}.member .x{grid-column:span 2;width:100%}}
+  .hint{font-size:12px;color:var(--faint);margin-top:6px}
+
+  .toolbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:22px 0 8px}
+  .toolbar select{padding:6px 9px;border:1px solid var(--line2);border-radius:6px;background:var(--paper)}
+  .toolbar label.chk{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--muted);cursor:pointer}
+  .progress{flex:1;min-width:160px;display:flex;align-items:center;gap:10px}
+  .bar{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+  .bar > i{display:block;height:100%;background:var(--red);border-radius:99px;transition:width .3s}
+  .progress b{font-variant-numeric:tabular-nums;font-size:13px}
+
+  .period{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px;overflow:hidden}
+  .period.overdue{border-color:#f0a0a0}.period.soon{border-color:#ecd29a}
+  .period-head{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#fbfbf9;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .period.overdue .period-head{background:var(--red-bg)}.period.soon .period-head{background:var(--amber-bg)}.period.done .period-head{background:var(--green-bg)}
+  .ph-l{display:flex;align-items:center;gap:10px;flex:1;min-width:200px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--faint);flex:none}
+  .overdue .dot{background:var(--red)}.soon .dot{background:var(--amber)}.done .dot{background:var(--green)}
+  .period-head h3{font-size:15px}
+  .ph-date{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .ph-r{display:flex;align-items:center;gap:10px}
+  .count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.count b{color:var(--ink)}
+  .flag{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:99px}
+  .flag.overdue{background:var(--red);color:#fff}.flag.soon{background:var(--amber);color:#fff}.flag.done{background:var(--green);color:#fff}
+
+  .items{padding:4px 0}
+  .item{display:flex;align-items:flex-start;gap:11px;padding:10px 16px;border-bottom:1px solid var(--line)}
+  .item:last-child{border-bottom:none}
+  .item.is-done{background:#fcfcfb}
+  .item input[type=checkbox]{width:18px;height:18px;margin-top:1px;accent-color:var(--red);flex:none;cursor:pointer}
+  .item-main{flex:1;min-width:0}
+  .item-text{display:block}
+  .item.is-done .item-text{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--faint)}
+  .tags{margin-top:5px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .tag{font-size:10.5px;letter-spacing:.04em;padding:2px 6px;border-radius:4px;border:1px solid var(--line2);color:var(--muted);background:#fafaf8}
+  .tag.wt{font-family:ui-monospace,Menlo,Consolas,monospace}
+  .tag.info{cursor:pointer;color:var(--red-d);background:#fff;font-weight:600}
+  .tag.info:hover{border-color:var(--red);background:var(--red-bg)}
+  .item-by{display:flex;flex-direction:column;gap:3px;align-items:flex-end;flex:none;width:210px}
+  .item-by select{width:100%;padding:6px 8px;border:1px solid var(--line2);border-radius:6px;background:var(--paper);font-size:13px}
+  .item-by .date{font-size:11px;color:var(--green);font-variant-numeric:tabular-nums;min-height:14px}
+  .by-text{display:none}
+  @media(max-width:640px){.item{flex-wrap:wrap}.item-by{width:100%;align-items:stretch}}
+
+  .remind{padding:14px 16px;background:#fbfaf7;border-bottom:1px solid var(--line)}
+  .remind .lbl{margin-bottom:3px}.remind .rrow{margin-bottom:10px}
+  .remind input,.remind textarea{width:100%;padding:8px 10px;border:1px solid var(--line2);border-radius:6px;background:var(--paper);font-size:13px}
+  .remind textarea{min-height:150px;resize:vertical;line-height:1.5;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .remind .ractions{display:flex;gap:8px;flex-wrap:wrap}
+
+  /* modal */
+  #modal{position:fixed;inset:0;background:rgba(20,20,18,.42);display:none;align-items:center;justify-content:center;z-index:60;padding:18px}
+  #modal.show{display:flex}
+  .m-card{background:var(--paper);border:1px solid var(--line2);border-radius:12px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:22px;position:relative;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .m-close{position:absolute;top:8px;right:12px;border:none;background:none;font-size:24px;line-height:1;cursor:pointer;color:var(--muted)}
+  .m-close:hover{color:var(--ink)}
+  .m-head{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .m-title{font-size:18px;margin:0 0 12px;padding-right:20px;line-height:1.35}
+  .m-detail{color:#333;margin:0 0 18px}
+  .m-doc{border-top:1px solid var(--line);padding-top:14px}.m-doc .lbl{margin-bottom:8px}
+  .m-ref{background:#fbfaf7;border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 16px;color:#333;font-size:14px}
+  .m-ref .lbl{margin-bottom:6px}
+  .m-card .field input{font-size:14px}
+  .docrow{margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .docrow:last-of-type{border-bottom:none}
+  .docrow > input{width:100%;padding:8px 10px;border:1px solid var(--line2);border-radius:6px}
+  .orsep{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;margin:7px 0}
+  .docfile{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fafaf8;border:1px solid var(--line);border-radius:6px;padding:7px 10px;font-size:13px;flex-wrap:wrap}
+  .docfile .btn.sm{padding:3px 8px}
+
+  .empty{text-align:center;padding:70px 20px;color:var(--muted)}
+  .empty h2{font-size:18px;margin-bottom:8px;color:var(--ink)}
+  .savednote{font-size:11px;color:var(--faint);text-align:center;margin-top:26px}
+  .savednote a{cursor:pointer}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:70}
+  .toast.show{opacity:1}
+
+  /* print */
+  .print-only{display:none}
+  @media print{
+    .top,.toolbar,.grid2,.btn-remind,.tag.info,.item-by select,.savednote,#modal,.remind,.toast{display:none!important}
+    body{background:#fff;font-size:12px;color:#000}
+    .wrap{padding:0}
+    .print-only{display:block;margin:0 0 16px;border-bottom:2px solid #000;padding-bottom:10px}
+    .print-only h1{font-size:19px;margin:0 0 4px}
+    .print-only .meta{color:#333;font-size:12px;line-height:1.5}
+    .period{border:1px solid #bbb;border-radius:0;margin-bottom:8px;break-inside:auto}
+    .period-head{background:#eee!important;border-bottom:1px solid #bbb}
+    .flag{border:1px solid #999}
+    .item{break-inside:avoid;padding:6px 12px;border-bottom:1px solid #e5e5e5}
+    .item.is-done .item-text{color:#000;text-decoration:none}
+    .tag{border-color:#bbb}
+    .item-by{width:150px}
+    .by-text{display:block;text-align:right;font-size:11px;color:#333}
+    .by-text.open{color:#999}
+  }
+  @page{margin:14mm}
+</style>
+
+<div class="top"><div class="top-in">
+  <div class="brand"><span class="mark"></span><span>Competition Tracker<small>Swiss Taekwondo · Event Team</small></span></div>
+  <div class="spacer"></div>
+  <select data-action="select-event" id="evSelect" aria-label="Select event"></select>
+  <button class="btn primary" data-action="new-event">+ New event</button>
+  <button class="btn sm" data-action="sample-event">Sample</button>
+  <button class="btn sm" data-action="export-csv">Export CSV</button>
+  <button class="btn sm" data-action="import">Import</button>
+  <button class="btn sm" data-action="docs">Documents</button>
+  <button class="btn sm" data-action="print">Print</button>
+  <input type="file" id="importFile" accept=".csv,.json,text/csv,application/json" data-action="import-file" style="display:none">
+</div></div>
+
+<div class="wrap"><div id="app"></div>
+  <p class="savednote">Saved automatically in this browser · <a data-action="backup">Backup all (JSON)</a> · Use Export CSV for spreadsheets / re-import.</p>
+</div>
+<div id="modal"><div class="m-card"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- checklist template: [cat, period, WT ref, detail-text] ---------- */
+const CATS={A:"Sanction & admin",B:"Venue & Field of Play",C:"PSS & equipment",D:"Instant Video Replay",E:"Medical & anti-doping",F:"Weigh-in",G:"Officials & referees",H:"Schedule & operations",I:"Accommodation & training",J:"Safeguarding & data",K:"On-site delegate",L:"Post-competition"};
+const T=[
+["A","application","","Signed application; sanction number acknowledged"],
+["A","application","Art. 5","Disciplines, divisions and weight-category set"],
+["A","application","Art. 2","Ruleset declared: WT Competition Rules + Swiss Championship regulations"],
+["A","application","Art. 2","Any requested modification to WT rules (STKD obtains WT approval \u2265 1 month before)"],
+["A","approval","Art. 6","Competition system: single elimination / round robin / repechage"],
+["A","d-1mo","Art. 6.4","International recognition: \u2265 4 countries and \u2265 4 contestants per category"],
+["A","approval","Art. 7","Contest duration format (3\u00d72 min + golden round / best-of-three / adjusted)"],
+["A","d-3mo","Art. 4","Organiser liability insurance; participant insurance required at registration"],
+["B","approval","Art. 3.1","Contest area shape & dimensions (square 8\u00d78 incl. 60 cm boundary, or octagonal ~8 m)"],
+["B","approval","Art. 3.1","Competition area 10\u00d710 to 12\u00d712 m; safety area; platform 0.6\u20131 m if used"],
+["B","approval","Art. 3","Number of courts"],
+["B","approval","Art. 3.3","Seating \u2265 4,000 for G6+/multi-sport (or WT consultation)"],
+["B","d-3mo","Art. 3","WT-approved elastic, non-slip mat; colour scheme approved"],
+["B","d-1mo","Art. 3.1.3","Alert area (60 cm band, distinct colour, no lines/tape)"],
+["B","d-1mo","Art. 3.2","Official positions planned (referee, contestants, judges, recorder/IVR, coaches, inspection)"],
+["B","d-1mo","","Accessibility and spectator arrangements"],
+["B","d-2wk","Art. 3.3","Lighting \u2265 1,600 lux (broadcast); training venue 750\u2013900 lux"],
+["B","d-2wk","Art. 3.3","Venue temperature maintained 17\u201324 \u00b0C"],
+["C","d-3mo","Art. 4.2","WT-approved PSS confirmed \u2014 trunk PSS and head PSS (supplier/model)"],
+["C","d-3mo","Art. 4.2","Sensing socks; sensing gloves if used"],
+["C","d-3mo","Art. 4.5","Cadet events: conventional head protector with face shield"],
+["C","d-2mo","Art. 13","Scoring configuration (PSS / semi-auto punch / manual; number of corner judges)"],
+["C","d-1mo","Art. 4.5","Court scoreboards (min. 4 per court)"],
+["C","d-1mo","Art. 4.5","Spectator scoreboards (min. 12) / jumbo screen"],
+["C","d-1mo","Art. 4.5","Reserve protective equipment (socks, gloves, shin/forearm/groin guards, dobok)"],
+["C","d-1mo","Art. 4.5","Metal detectors at inspection desk (min. 2)"],
+["C","d-1mo","Art. 4.5","RTDS at calling/warm-up; RTRCS at referee area; TV in referee lounge"],
+["C","d-1mo","Art. 4","Mouthguard rule communicated (white/transparent, \u2265 3 mm; braces letter)"],
+["C","d-1mo","Art. 4","Head PSS colour blue or red only"],
+["D","d-2mo","Art. 21","IVR system and Review Jury arrangement (if event grade requires)"],
+["D","d-1mo","Art. 4.5","Cameras: min. 3 per court; min. 4 incl. overhead for semifinals/final"],
+["D","d-1mo","Art. 21.6","Appeal quota to be set by TD at Head of Team meeting"],
+["D","d-2wk","Art. 4","Broadcast feed available at video replay desk (if broadcast)"],
+["E","d-4mo","Art. 10","Competition/venue doctor (active licence, English) + accreditation"],
+["E","d-4mo","Medical Code","Paramedics / ambulance on standby (or call arrangement + response time)"],
+["E","d-4mo","Medical Code","Nearest hospital identified (name, distance, route)"],
+["E","d-4mo","Art. 4.5","Medical room + emergency equipment; AED available"],
+["E","d-3mo","Art. 18.2","Concussion protocol \u2014 SCAT5 within 30 min; mandatory suspension handling"],
+["E","d-3mo","Art. 4.3","Anti-doping arrangements (WADA / WT ADR); testing facilities if required"],
+["E","d-1mo","Art. 4","Athletes\u2019 valid annual medical certificate & travel health insurance (to GMS)"],
+["E","d-1mo","Art. 10","Team doctor / physiotherapist accreditation documents (licences in English)"],
+["E","d-2wk","Art. 4.5","Ice, refrigerators, bottled water (competition & training venues)"],
+["F","d-1mo","Art. 9.1","General weigh-in: day before, time set, max. 2 hours"],
+["F","d-1mo","Art. 9.2","Random weigh-in plan (day of, within 2 hrs, finish 30 min before; +5% tolerance)"],
+["F","d-1mo","Art. 9","Separate same-gender weigh-in areas; same-gender officials"],
+["F","d-1mo","Art. 9.3","Cadet/junior 100 g allowance applied"],
+["F","d-2wk","Art. 9.5","Official scales + identical practice scales at venue/accommodation"],
+["G","d-3mo","Art. 20","Referee requirements submitted to Referee Commission (numbers, grades)"],
+["G","d-2mo","Art. 20.1","Technical Delegate (TD) appointed (by STKD)"],
+["G","d-2mo","Art. 20.2","Competition Supervisory Board (CSB) composition"],
+["G","d-2mo","Art. 20.3","Referee appointments confirmed (International Referee Certificate holders)"],
+["G","d-2mo","Art. 20.3","Squad composition per court (1 referee + 3/2/1 judges)"],
+["G","d-1mo","Art. 20.4","No officials of same nationality as contestants (judges exception only)"],
+["G","d-1mo","Art. 20.4","Recorders / system operators arranged"],
+["G","d-1mo","Art. 20","Referee accommodation: separate hotel, < 20 min from venue"],
+["G","d-1mo","Art. 10.2","Inspection referees / inspectors arranged"],
+["G","d-1mo","Art. 8","Draw: date, method (computerised/manual), seeding of ranked athletes"],
+["H","d-2mo","","Competition schedule / session plan"],
+["H","d-1mo","Art. 8.1","Head of Team meeting date/time"],
+["H","d-1mo","Art. 10.1","Athlete calling desk plan (3 calls from 30 min before)"],
+["H","d-1mo","Art. 10.2","Inspection desk plan (body, uniform, equipment)"],
+["H","d-1mo","Art. 10.3","Coaches\u2019 zone arrangement; coach + accredited medical FOP access"],
+["H","d-1mo","","Volunteer roster"],
+["H","d-1mo","","Operational Manual finalised"],
+["I","d-3mo","","Athlete / team accommodation details"],
+["I","d-2mo","","Transport plan (venue \u2194 hotels)"],
+["I","d-1mo","","Catering / water provision"],
+["I","d-1mo","Art. 4.5","Training venue + equipment (PSS, mats, stationary bicycle, running machine)"],
+["J","approval","","Communications assets confirmed with STKD Communications"],
+["J","d-3mo","","Safeguarding plan / responsible person"],
+["J","d-3mo","","Data protection (nFADP) & photo/image consent at registration"],
+["J","d-1mo","","Results submission method (GMS / GAL / Webling as applicable)"],
+["K","d-1mo","","On-site STKD Delegate confirmed"],
+["K","d-1mo","","Delegate costs agreed (travel, accommodation, meals + fee)"],
+["K","d-1d","","Delegate report form prepared"],
+["L","d+7","","Results + preliminary report submitted"],
+["L","d+7","","Financial settlement (incl. Delegate costs, sanction fee)"],
+["L","d+14","Art. 24","Debrief meeting (what worked, issues, violations, medical, officiating, recommendations)"],
+["L","d+30","","Final debrief report archived; lessons logged"]
+];
+/* per-item explanations, in the same order as T */
+const DET=[
+"Confirm the club\u2019s signed application is on file and the STKD sanction number has been issued and recorded. Nothing may be advertised or opened for registration before the sanction exists.",
+"Check which WT weight-category set applies (senior 8 or 6, Olympic, Junior, Youth Olympic, or Cadet with height categories) and that divisions match the event\u2019s level.",
+"The organiser must state that the event runs under the WT Competition Rules plus the Swiss Championship regulations. Any deviation needs prior approval.",
+"If the organiser wants to modify any WT rule, STKD must obtain WT approval at least one month before the event (Art. 2, Explanation 1). Capture the request as early as possible.",
+"Confirm the format: single-elimination tournament, round robin, or elimination with repechage.",
+"Only relevant if international recognition / ranking points are sought: a category needs at least 4 countries and 4 contestants to count officially.",
+"Confirm round structure: standard three 2-minute rounds with a golden round, the best-of-three system, or a TD-approved adjusted format.",
+"Verify the organiser holds event liability cover, and that participants\u2019 accident/health insurance is required at registration (travel health insurance is submitted to GMS).",
+"Square contest area is 8\u00d78 m including the 60 cm boundary; octagonal is about 8 m across with ~3.3 m sides.",
+"The overall competition area must be 10\u00d710 to 12\u00d712 m with a surrounding safety area; if raised, the platform is 0.6\u20131 m high.",
+"Confirm how many courts run in parallel \u2014 this drives equipment, officials and scheduling needs.",
+"Only for G6 or higher / multi-sport games: minimum 4,000 seats, or suitability agreed with WT. Most national events are exempt.",
+"Mats must be WT-approved, elastic and non-slip, with a colour scheme approved before the event.",
+"A 60 cm alert band runs inward from the boundary in a visibly different colour, with no lines or tape, and must not affect scoring.",
+"Check the floor plan places referee, contestants, judges, recorder/IVR desk, coaches and inspection desk per the rules.",
+"Confirm spectator seating, access and circulation are planned and safe.",
+"Broadcast venues need at least 1,600 lux; training venues 750\u2013900 lux.",
+"The field of play must be kept between 17 and 24 \u00b0C.",
+"Confirm the trunk and head Protector & Scoring System are WT-approved models. For WT-promoted events the PSS company is chosen by WT.",
+"WT-approved sensing socks are required with PSS; sensing gloves where punch scoring uses them.",
+"Cadet events use a conventional head protector fitted with a face shield.",
+"Decide scoring mode (full PSS, semi-automatic punch, or manual) and the number of corner judges, which affects the officiating setup.",
+"At least 4 scoreboards per court for scoring display.",
+"At least 12 spectator scoreboards and a jumbo screen for match progress where required.",
+"The organiser keeps reserve protective gear on hand (sensing socks, gloves, shin/forearm/groin guards, dobok).",
+"At least 2 metal detectors at the inspection desk.",
+"Real-time display at the calling/warm-up area, a real-time referee-calling system at the referee area, and a TV in the referee lounge.",
+"Mouthguards must be white or transparent, at least 3 mm, covering the upper teeth; braces require a special guard and a dentist\u2019s letter.",
+"Head PSS may only be blue or red.",
+"Where the grade requires it, confirm the Instant Video Replay system and a Review Jury (not of the contestants\u2019 nationality).",
+"At least 3 cameras per court, and at least 4 including one overhead camera for the semifinals and final.",
+"The TD sets the per-contest appeal quota at the Head of Team meeting.",
+"If the event is broadcast, the feed must be available at the video replay desk for review.",
+"A doctor with an active medical licence (documents in English) must be accredited and present.",
+"Confirm paramedics and an ambulance on standby, or a documented call arrangement with a known response time.",
+"Identify the nearest hospital with name, distance and route for emergencies.",
+"A medical room with emergency equipment and an AED must be available.",
+"Concussion handling must follow WT rules: SCAT5 within 30 minutes and mandatory suspension periods that cannot be shortened.",
+"Confirm anti-doping arrangements under WADA / WT Anti-Doping Rules, and testing facilities if required.",
+"Each athlete needs a valid annual medical certificate and travel health insurance, submitted to GMS at registration.",
+"Team doctors and physiotherapists must submit licences in English to be accredited for the field of play.",
+"Provide ice, refrigerators and bottled water at the competition and training venues.",
+"General weigh-in is the day before, at a set time, lasting at most 2 hours.",
+"Plan the day-of random weigh-in: within 2 hours of and finishing 30 minutes before start, with set selection rates and a +5% tolerance.",
+"Separate weigh-in areas per gender, with same-gender officials.",
+"Cadet and junior athletes weigh in wearing underwear with a 100 g allowance.",
+"Official scales plus identical practice scales at the venue/accommodation, verified beforehand.",
+"Submit referee numbers and required grades to the STKD Referee Commission early.",
+"STKD appoints the Technical Delegate, who oversees correct rule application and chairs the Competition Supervisory Board.",
+"Confirm the Competition Supervisory Board: a chair plus up to four members.",
+"Appointed referees must hold a current International (or STKD-recognised) Referee Certificate.",
+"Per court: one referee plus three, two or one judges depending on the setup.",
+"Referees and judges should not share a contestant\u2019s nationality (judges are excepted only when numbers are short).",
+"Confirm recorders and PSS/system operators are arranged.",
+"Referees stay in a separate hotel under 20 minutes from the venue, away from the teams.",
+"Inspectors / inspection referees check body, uniform and equipment at the inspection desk.",
+"Confirm the draw date, method (computerised or manual) and seeding of ranked athletes.",
+"A session / competition schedule should be drafted to plan courts, officials and athlete flow.",
+"Set the Head of Team meeting date and time (held before the draw).",
+"Athletes are called three times from 30 minutes before; plan the calling desk.",
+"Plan the inspection desk near the field-of-play entrance for body, uniform and equipment checks.",
+"Define the coaches\u2019 zone; only one coach and one accredited medical staff member may accompany a contestant.",
+"Confirm a volunteer roster covering desks, runners, medical support and logistics.",
+"The event Operational Manual should be finalised, covering all venue and run-of-show details.",
+"Where applicable, collect athlete / team accommodation details.",
+"Confirm transport between the venue and hotels where needed.",
+"Confirm catering and water provision for participants and officials.",
+"The training venue should have PSS, mats, a stationary bicycle and a running machine.",
+"After approval, event details and assets are confirmed with STKD Communications for website, social media and the calendar.",
+"Confirm a safeguarding plan and a responsible person per STKD safeguarding standards.",
+"Ensure Swiss data-protection (nFADP) compliance and opt-in image / photo consent at registration.",
+"Confirm how results will be submitted (GMS / GAL / Webling as applicable).",
+"Confirm the on-site STKD Delegate (from, or appointed by, the Event Team).",
+"Agree the Delegate\u2019s costs \u2014 travel, accommodation, meals plus any fee per the STKD schedule \u2014 paid by the organiser.",
+"Prepare the Delegate\u2019s report form for on-site observations that feed the debrief.",
+"The organiser submits results and a preliminary report within about a week.",
+"Settle finances including the Delegate\u2019s costs and the sanction fee.",
+"Hold the debrief: what worked, issues and resolutions, any sanctions (Art. 24), medical incidents, officiating and recommendations.",
+"Archive the final debrief report and log lessons for the next edition."
+].map((s)=>s);
+const ITEMS=T.map((r,i)=>({id:r[0]+(i+1),cat:r[0],due:r[1],wt:r[2],text:r[3],detail:DET[i]||""}));
+
+const PERIODS=[
+  {key:"application",label:"Application",sub:"\u2248 8 months before",off:{months:-8}},
+  {key:"approval",label:"Approval / sanction",sub:"\u2265 6 months before",off:{months:-6}},
+  {key:"d-4mo",label:"4 months before",sub:"",off:{months:-4}},
+  {key:"d-3mo",label:"3 months before",sub:"",off:{months:-3}},
+  {key:"d-2mo",label:"2 months before",sub:"",off:{months:-2}},
+  {key:"d-1mo",label:"1 month before",sub:"",off:{months:-1}},
+  {key:"d-2wk",label:"2 weeks before",sub:"",off:{days:-14}},
+  {key:"d-1d",label:"1 day before",sub:"",off:{days:-1}},
+  {key:"d+7",label:"7 days after",sub:"",off:{days:7}},
+  {key:"d+14",label:"14 days after",sub:"",off:{days:14}},
+  {key:"d+30",label:"30 days after",sub:"",off:{days:30}}
+];
+const DEFAULT_DOCS={
+  wtRules:{label:"WT Competition Rules & Interpretation",url:""},
+  medical:{label:"WT Medical Code",url:""},
+  manual:{label:"STKD Competition Process Manual",url:""}
+};
+function docKeyFor(it){if(it.wt&&it.wt.indexOf("Art.")===0)return"wtRules";if(it.wt==="Medical Code")return"medical";return"manual";}
+
+/* ---------- built-in reference content (paraphrased summaries; not verbatim text) ---------- */
+const REF={
+"Art. 2":"The WT rules apply to all WT-, continental- and MNA-promoted or recognised events. A national association may modify parts only with WT\u2019s prior approval, sought at least one month ahead; running under the WT rules (alongside any approved national regulations) is what makes the event a recognised Taekwondo competition.",
+"Art. 3":"Defines the field of play \u2014 a flat, non-slip, WT-approved elastic mat (optionally on a 0.6\u20131 m platform) in a square or octagonal layout, with the contest area sitting inside a larger safety area, and set positions for officials, coaches and desks.",
+"Art. 3.1":"Square contest area is 8\u00d78 m including a 60 cm boundary; the octagonal contest area is about 8 m across with ~3.3 m sides. The overall competition area (contest + safety) is 10\u00d710 to 12\u00d712 m, with contest and safety areas in different colours.",
+"Art. 3.1.3":"A 60 cm-wide alert band runs inward from the contest-area edge, following the square or octagonal shape, in a clearly different colour and with no lines or tape \u2014 a visual boundary warning that must not affect scoring.",
+"Art. 3.2":"Sets where everyone is placed relative to the lines: referee and contestants near the centre, judges at defined corners/sides, the recorder/IVR desk off outer line 1, coaches at marked positions and an inspection desk by the entrance \u2014 adjustable for broadcast.",
+"Art. 3.3":"Venue conditions: at least 1,600 lux for broadcast events (training areas 750\u2013900 lux), temperature held between 17 and 24 \u00b0C, and for G6-and-above or multi-sport games a minimum 4,000 seats unless otherwise agreed with WT.",
+"Art. 4":"Covers athlete eligibility (nationality, Kukkiwon Dan/Poom or Global Athlete Licence, age category), the WT-approved uniform and protective equipment that must be worn, mouthguard rules, and the need for a valid annual medical certificate and travel health insurance at registration.",
+"Art. 4.2":"At calendar events all equipment \u2014 mats, PSS, IVR and protective gear \u2014 and the dobok must be WT-approved. Athletes must wear trunk and head PSS, groin, forearm and shin guards, gloves, sensing socks (with PSS) and a mouthguard before entering the field of play.",
+"Art. 4.3":"Doping is prohibited per the WADA list; the WT/WADA anti-doping rules apply, the organiser must be able to host testing, and breaches remove an athlete from the standings.",
+"Art. 4.5":"Lists the equipment the organiser must provide at its own cost: WT-approved trunk and head PSS, mats, reserve protective gear, an IVR system with the required cameras, court and spectator scoreboards, real-time display and referee-calling systems, a referee-lounge TV, and at least two metal detectors at inspection. Cadet events use a head protector with a face shield.",
+"Art. 5":"Defines the weight-category sets \u2014 senior (8 or 6 divisions), Olympic, Junior, Youth Olympic and Cadet (with cadet height categories) for men and women \u2014 with \u2018not exceeding\u2019/\u2018over\u2019 limits judged to one decimal place.",
+"Art. 6":"Individual contests are normally within one weight category (adjoining categories may be combined); the system is single-elimination or round robin, with repechage possible at the Olympics and continental games.",
+"Art. 6.4":"For a result to count as an official international competition, a category needs at least four participating countries and at least four contestants who competed; otherwise it is not recognised in the official results.",
+"Art. 7":"Standard contests are three 2-minute rounds with 1-minute breaks and, if tied, a 1-minute golden round. Best-of-three and other formats, and adjusted round times, may be used by decision of the Technical Delegate.",
+"Art. 8":"The draw date is set in the event outline; each team must attend or appoint a proxy and confirm entries beforehand. The draw is computerised or manual as the TD decides, and ranked athletes are seeded unless rules state otherwise.",
+"Art. 8.1":"Teams must have a representative confirm their entries and attend the draw / head-of-team meeting, or notify a proxy to the Technical Delegate in advance.",
+"Art. 9":"General weigh-in is the day before (max 2 hours); a random weigh-in on the day re-checks selected athletes within a +5% tolerance; weigh-in areas are separate by gender with same-gender officials, and identical practice scales must be available.",
+"Art. 9.1":"The general weigh-in is held the day before competition, at a time set by the organiser and announced at the head-of-team meeting, lasting at most two hours.",
+"Art. 9.2":"On competition morning a computer-selected sample is re-weighed (the proportion scales with entry numbers) within a +5% tolerance and finishes at least 30 minutes before the session; a no-show is disqualified.",
+"Art. 9.3":"Cadet and junior athletes weigh in wearing underwear, with a 100 g allowance over the category limit.",
+"Art. 9.5":"To prevent weigh-in failures, scales identical to the official ones must be available for practice at the venue or accommodation beforehand.",
+"Art. 10":"Sets the run of a contest: three athlete calls from 30 minutes before, a body/uniform/equipment inspection, then entry accompanied by one coach and one accredited medical staff member (team doctors/physiotherapists need licences verified in English).",
+"Art. 10.1":"Athletes are announced three times from 30 minutes before their contest; failing to report after the third call results in disqualification.",
+"Art. 10.2":"After being called, athletes undergo a body, uniform and equipment inspection by WT-designated inspectors and may not carry anything that could harm an opponent.",
+"Art. 10.3":"Only one coach plus one accredited team doctor or medical staff member may accompany an athlete into the coaches\u2019 zone.",
+"Art. 13":"Scoring is primarily by the PSS; punches may be semi-automatic (PSS detects impact, a judge confirms accuracy), turning-kick bonuses are added by judges, and where PSS is not used judges score manually. Valid scoring needs agreement of the required number of corner judges.",
+"Art. 18.2":"After a head injury a venue doctor performs a SCAT5 assessment within 30 minutes; a diagnosed significant head trauma or concussion triggers a mandatory suspension (30/40/50 days for senior/junior/cadet, longer for repeats) that cannot be shortened.",
+"Art. 20":"Defines the officials \u2014 Technical Delegate, Competition Supervisory Board, certified referees and judges, review jury, technical assistant and recorders \u2014 their duties, the per-court squad sizes (1 referee + 3, 2 or 1 judges) and that officials should not share a contestant\u2019s nationality.",
+"Art. 20.1":"The Technical Delegate ensures the WT rules are correctly applied, chairs the head-of-team meeting, the draw and the Competition Supervisory Board, and approves the draw, weigh-in and results.",
+"Art. 20.2":"The Competition Supervisory Board is a chair plus up to four members (including the relevant commission chairs) who support the TD and assess officials\u2019 performance.",
+"Art. 20.3":"Officiating squads are made up of certified international referees: one referee plus three, two or one judges depending on the setup; judges mark valid points and give their opinion when asked.",
+"Art. 20.4":"Referees and judges are assigned once the schedule is fixed and may not share a contestant\u2019s nationality, with a judges-only exception when numbers are short.",
+"Art. 21":"Coaches may request an instant video replay for a limited set of situations within five seconds of the action; a review jury (not of the contestants\u2019 nationality) decides within 30 seconds and that decision is final. One appeal per contest is typical and is kept if the appeal succeeds.",
+"Art. 21.6":"Each coach gets one video-replay appeal per contest by default; the Technical Delegate may set a different quota at the head-of-team meeting, and a successful appeal is retained for that contest.",
+"Art. 24":"An Extraordinary Sanctions Committee can investigate misconduct by athletes, coaches or officials and impose sanctions ranging from disqualification and a public apology to accreditation removal, venue bans, cancellation of results and fines.",
+"Medical Code":"Medical provision follows the WT Medical Code: qualified medical staff on site, emergency equipment and an ambulance or transfer arrangement, and a known route to the nearest hospital, so injuries are treated and serious cases evacuated quickly."
+};
+const REF_STKD={
+A:"STKD Competition Sanctioning Rules: a valid sanction (and its number) must exist before anything is advertised \u2014 the application and approval steps are the entry to the whole process.",
+B:"STKD Process Manual: venue and field-of-play readiness, including accessibility and spectator arrangements, is confirmed during the pre-competition milestones.",
+H:"STKD Process Manual: the schedule, head-of-team logistics, calling and inspection plans, volunteers and the Operational Manual are finalised in the month before the event.",
+I:"STKD Process Manual: accommodation, transport, catering and the training venue are arranged during the pre-competition milestones where applicable.",
+J:"STKD Sanctioning Rules: safeguarding, Swiss data protection (nFADP) with image consent, communications and results submission are standing obligations for every sanctioned event.",
+K:"STKD Sanctioning Rules (Art. 9): STKD is represented on site by a delegate from or appointed by the Event Team, whose travel, accommodation, meals and fee are met by the organiser.",
+L:"STKD Sanctioning Rules (Art. 10): after the event the organiser submits results and a report, settles finances, and takes part in a debrief that is archived with lessons logged."
+};
+function refFor(t){
+  if(t.wt==="Medical Code")return{source:"WT Medical Code",text:REF["Medical Code"]};
+  if(t.wt&&REF[t.wt])return{source:"WT Competition Rules \u00b7 "+t.wt,text:REF[t.wt]};
+  return{source:"STKD documents",text:REF_STKD[t.cat]||"Governed by the STKD Competition Sanctioning Rules and Process Manual."};
+}
+
+/* ---------- helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function genId(){return"id_"+Math.random().toString(36).slice(2,9);}
+function fmtDate(d){if(!(d instanceof Date)||isNaN(d))return"";return d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"});}
+function periodDate(dDay,off){if(!dDay)return null;const d=new Date(dDay+"T00:00:00");if(isNaN(d))return null;if(off.months)d.setMonth(d.getMonth()+off.months);if(off.days)d.setDate(d.getDate()+off.days);return d;}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),1800);}
+function download(text,name,mime){const b=new Blob([text],{type:mime});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
+
+/* ---------- storage ---------- */
+const KEY="stkd-competition-tracker";let _mem=null;
+/* localStorage probe — used when not running inside Claude (e.g. on GitHub Pages) */
+const LS=(function(){try{const k="__stkd_test";window.localStorage.setItem(k,"1");window.localStorage.removeItem(k);return window.localStorage;}catch(e){return null;}})();
+const store={
+  async load(){try{if(window.storage){const r=await window.storage.get(KEY);return r&&r.value?JSON.parse(r.value):null;}}catch(e){}if(LS){try{const v=LS.getItem(KEY);return v?JSON.parse(v):null;}catch(e){}}return _mem;},
+  async save(s){_mem=s;try{if(window.storage){await window.storage.set(KEY,JSON.stringify(s));return;}}catch(e){}if(LS){try{LS.setItem(KEY,JSON.stringify(s));}catch(e){}}}
+};
+
+/* ---------- uploaded reference files (stored under separate keys to keep state + backups lean) ---------- */
+const _docCache={};let _pendingDocKey=null;
+const DOC_MAX=3.5*1024*1024;
+function docFileKey(k){return "stkd-doc-"+k;}
+async function saveDocFile(k,obj){_docCache[k]=obj;try{if(window.storage){await window.storage.set(docFileKey(k),JSON.stringify(obj));return;}}catch(e){}if(LS){try{LS.setItem(docFileKey(k),JSON.stringify(obj));}catch(e){toast("File too large for browser storage \u2014 use a link instead.");}}}
+async function loadDocFile(k){if(_docCache[k])return _docCache[k];try{if(window.storage){const r=await window.storage.get(docFileKey(k));if(r&&r.value){_docCache[k]=JSON.parse(r.value);return _docCache[k];}}}catch(e){}if(LS){try{const v=LS.getItem(docFileKey(k));if(v){_docCache[k]=JSON.parse(v);return _docCache[k];}}catch(e){}}return null;}
+async function delDocFile(k){delete _docCache[k];try{if(window.storage){await window.storage.delete(docFileKey(k));return;}}catch(e){}if(LS){try{LS.removeItem(docFileKey(k));}catch(e){}}}
+function fmtSize(n){return n<1024?n+" B":n<1048576?(n/1024).toFixed(0)+" KB":(n/1048576).toFixed(1)+" MB";}
+function dataURLtoBlob(d){const i=d.indexOf(",");const meta=d.slice(0,i),b64=d.slice(i+1);const mime=(meta.match(/:(.*?);/)||[])[1]||"application/octet-stream";const bin=atob(b64);const a=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)a[j]=bin.charCodeAt(j);return new Blob([a],{type:mime});}
+function uploadDocFile(k,file){
+  if(file.size>DOC_MAX){toast("File is "+fmtSize(file.size)+" \u2014 max ~3.5 MB to keep in the browser. Use a link for larger files.");return;}
+  const r=new FileReader();
+  r.onload=async()=>{const dataUrl=r.result;
+    if(typeof dataUrl!=="string"||dataUrl.length>4.8*1024*1024){toast("File too large to store in the browser \u2014 use a link instead.");return;}
+    await saveDocFile(k,{name:file.name,type:file.type||"application/octet-stream",size:file.size,data:dataUrl});
+    state.docs[k].file={name:file.name,type:file.type||"application/octet-stream",size:file.size};
+    save();openDocs();toast("Uploaded "+file.name);};
+  r.readAsDataURL(file);
+}
+async function openDocViewer(k){
+  const doc=state.docs[k];const f=await loadDocFile(k);
+  if(!f){toast("File not found in this browser \u2014 please re-upload it.");return;}
+  const url=URL.createObjectURL(dataURLtoBlob(f.data));
+  let viewer;
+  if(/pdf/i.test(f.type))viewer=`<iframe src="${url}" style="width:100%;height:60vh;border:1px solid var(--line);border-radius:8px"></iframe>`;
+  else if(/^image\//i.test(f.type))viewer=`<img src="${url}" style="max-width:100%;border:1px solid var(--line);border-radius:8px">`;
+  else viewer=`<p class="hint">This file type can\u2019t be previewed here \u2014 use Open or Download below.</p>`;
+  openModal(`<h3 class="m-title">${esc(f.name)}</h3>
+    <div class="m-head"><span class="tag">${esc(doc.label)}</span><span class="tag">${esc(fmtSize(f.size))}</span></div>
+    ${viewer}
+    <div class="ractions" style="margin-top:12px"><a class="btn primary" href="${url}" target="_blank" rel="noopener noreferrer">Open in new tab</a>
+      <a class="btn" href="${url}" download="${esc(f.name)}">Download</a>
+      <button class="btn" data-action="close-modal">Close</button></div>`);
+}
+
+/* ---------- state ---------- */
+let state={events:[],currentId:null,catFilter:"all",hideDone:false,openReminder:null,docs:JSON.parse(JSON.stringify(DEFAULT_DOCS))};
+function ev(){return state.events.find(e=>e.id===state.currentId)||null;}
+function newEvent(){return{id:genId(),name:"New competition",grade:"",venue:"",dDay:"",organizerName:"",organizerEmail:"",team:[],checks:{}};}
+function sampleEvent(){
+  const team=[
+    {id:genId(),name:"Mergim Krasniqi",role:"Referees",email:""},
+    {id:genId(),name:"Nicole Reusser",role:"Membership",email:""},
+    {id:genId(),name:"Flavio da Silva-Sousa",role:"Communications",email:""}
+  ];
+  const e={id:genId(),name:"Bern Open",grade:"National / G1",venue:"Taekwondo Bern, G\u00fcmligen",dDay:"2027-04-01",organizerName:"Taekwondo Bern",organizerEmail:"nicole@taekwondobern.ch",team,checks:{}};
+  const now=new Date().toISOString();
+  ITEMS.filter(t=>t.due==="application").forEach((t,i)=>{e.checks[t.id]={done:true,by:team[i%team.length].id,date:now};});
+  ITEMS.filter(t=>t.due==="approval").slice(0,2).forEach((t,i)=>{e.checks[t.id]={done:true,by:team[i%team.length].id,date:now};});
+  return e;
+}
+let _sv;function saveSoon(){clearTimeout(_sv);_sv=setTimeout(()=>store.save(state),350);}
+function save(){store.save(state);}
+
+/* ---------- email ---------- */
+function buildEmail(pkey){
+  const e=ev();const p=PERIODS.find(x=>x.key===pkey);
+  const open=ITEMS.filter(t=>t.due===pkey&&!(e.checks[t.id]&&e.checks[t.id].done));
+  const d=periodDate(e.dDay,p.off);const ds=d?fmtDate(d):"";
+  const evname=e.name||"the competition";
+  const subject=`STKD ${evname} \u2014 outstanding items due by ${p.label}`+(ds?` (${ds})`:"");
+  let body=`Dear ${e.organizerName||"organiser"},\n\nThe following items for ${evname} are still outstanding and due by ${p.label}`+(ds?` (${ds})`:"")+`:\n\n`;
+  body+=open.map(t=>`\u2022 [${CATS[t.cat]}] ${t.text}`+(t.wt?` (WT ${t.wt})`:"")).join("\n");
+  body+=`\n\nPlease arrange to provide or confirm these at your earliest convenience.\n\nKind regards,\nSwiss Taekwondo \u2014 Event Team`;
+  const mailto=`mailto:${encodeURIComponent(e.organizerEmail||"")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return{to:e.organizerEmail||"",subject,body,mailto,count:open.length};
+}
+
+/* ---------- modal ---------- */
+function openModal(html){const m=$("#modal");m.querySelector(".m-card").innerHTML='<button class="m-close" data-action="close-modal" aria-label="Close">\u00d7</button>'+html;m.classList.add("show");}
+function closeModal(){$("#modal").classList.remove("show");}
+function openDetail(id){
+  const t=ITEMS.find(x=>x.id===id);const e=ev();const c=e.checks[id]||{};
+  const p=PERIODS.find(x=>x.key===t.due);const d=periodDate(e.dDay,p.off);
+  const dk=docKeyFor(t);const doc=state.docs[dk];
+  const member=c.by?e.team.find(m=>m.id===c.by):null;
+  const statusLine=c.done?`<span class="tag" style="border-color:#bcd6a0;color:#3b6d11;background:#eef5e2">\u2713 done${c.date?" \u00b7 "+fmtDate(new Date(c.date)):""}${member?" \u00b7 "+esc(member.name):(c.byName?" \u00b7 "+esc(c.byName):"")}</span>`:"";
+  const f=doc.file;
+  const ref=refFor(t);
+  const docInner=f
+    ?`<button class="btn primary" data-action="view-docfile" data-k="${dk}">View \u201c${esc(f.name)}\u201d</button><p class="hint">Uploaded file \u00b7 ${esc(fmtSize(f.size))} \u00b7 stored in this browser.</p>`
+    :doc.url
+    ?`<a class="btn primary" href="${esc(doc.url)}" target="_blank" rel="noopener noreferrer">Open \u201c${esc(doc.label)}\u201d \u2197</a><p class="hint">Opens in a new tab.</p>`
+    :`<button class="btn" data-action="open-docs">Add link or upload \u201c${esc(doc.label)}\u201d</button><p class="hint">Optional \u2014 the summary above is built in.</p>`;
+  openModal(`<div class="m-head"><span class="tag">${t.cat} \u00b7 ${esc(CATS[t.cat])}</span>${t.wt?`<span class="tag wt">WT ${esc(t.wt)}</span>`:""}<span class="tag">${esc(p.label)}${d?" \u00b7 "+fmtDate(d):""}</span>${statusLine}</div>
+    <h3 class="m-title">${esc(t.text)}</h3>
+    <div class="lbl" style="margin-bottom:4px">What to check</div>
+    <p class="m-detail">${esc(t.detail)}</p>
+    <div class="m-ref"><div class="lbl">Reference \u00b7 ${esc(ref.source)}</div><p style="margin:0">${esc(ref.text)}</p></div>
+    <div class="m-doc"><div class="lbl">Full document</div>${docInner}</div>`);
+}
+function openDocs(){
+  const d=state.docs;
+  const row=k=>{
+    const f=d[k].file;
+    const fileLine=f
+      ?`<div class="docfile"><span>\ud83d\udcce ${esc(f.name)} \u00b7 ${esc(fmtSize(f.size))}</span>
+          <span><button class="btn sm" data-action="view-docfile" data-k="${k}">View</button>
+          <button class="btn sm danger" data-action="remove-docfile" data-k="${k}">Remove</button></span></div>`
+      :`<div class="docfile"><span class="hint" style="margin:0">No file uploaded</span>
+          <button class="btn sm" data-action="upload-docfile" data-k="${k}">Upload file\u2026</button></div>`;
+    return `<div class="docrow"><div class="lbl" style="margin-bottom:6px">${esc(d[k].label)}</div>
+      <input data-doc="${k}" value="${esc(d[k].url)}" placeholder="https://\u2026 link (shared with everyone)" ${f?"disabled style=\"opacity:.45\"":""}>
+      <div class="orsep">\u2014 or \u2014</div>${fileLine}</div>`;
+  };
+  openModal(`<h3 class="m-title">Reference documents</h3>
+    <p class="hint" style="margin-top:0;margin-bottom:12px">For each document, either paste a <b>link</b> (recommended \u2014 shared with everyone, e.g. a Google Drive URL) or <b>upload a file</b> (kept in this browser only, up to ~3.5 MB). Item pop-ups open whichever you set.</p>
+    ${row("wtRules")}${row("medical")}${row("manual")}
+    <div style="margin-top:14px"><button class="btn primary" data-action="save-docs">Save</button> <button class="btn" data-action="close-modal">Close</button></div>
+    <input type="file" id="docFileInput" style="display:none">`);
+}
+
+/* ---------- render ---------- */
+function render(){
+  $("#evSelect").innerHTML=state.events.map(e=>`<option value="${e.id}" ${e.id===state.currentId?"selected":""}>${esc(e.name||"Untitled")}</option>`).join("")||"<option>No events</option>";
+  const app=$("#app");const e=ev();
+  if(!e){app.innerHTML=`<div class="empty"><h2>No competition yet</h2><p>Create one to generate its checklist, or load a sample to explore.</p><p style="margin-top:14px"><button class="btn primary" data-action="new-event">+ New event</button> <button class="btn" data-action="sample-event">Load sample (Bern Open)</button></p></div>`;return;}
+  const team=e.team;
+  const teamRows=team.map(m=>`<div class="member">
+    <input data-team-field="name" data-pid="${m.id}" value="${esc(m.name)}" placeholder="Name">
+    <input data-team-field="role" data-pid="${m.id}" value="${esc(m.role)}" placeholder="Role">
+    <input data-team-field="email" data-pid="${m.id}" value="${esc(m.email)}" placeholder="Email (optional)">
+    <button class="x" data-action="del-member" data-pid="${m.id}" title="Remove">\u00d7</button></div>`).join("");
+
+  const inScope=ITEMS.filter(t=>state.catFilter==="all"||t.cat===state.catFilter);
+  const done=inScope.filter(t=>e.checks[t.id]&&e.checks[t.id].done).length;
+  const pct=inScope.length?Math.round(done/inScope.length*100):0;
+  const catOpts=`<option value="all">All categories</option>`+Object.keys(CATS).map(k=>`<option value="${k}" ${state.catFilter===k?"selected":""}>${k} \u00b7 ${esc(CATS[k])}</option>`).join("");
+  const today=new Date();today.setHours(0,0,0,0);
+
+  let periodsHtml="";
+  PERIODS.forEach(p=>{
+    const items=ITEMS.filter(t=>t.due===p.key&&(state.catFilter==="all"||t.cat===state.catFilter));
+    if(!items.length)return;
+    const openCount=items.filter(t=>!(e.checks[t.id]&&e.checks[t.id].done)).length;
+    const d=periodDate(e.dDay,p.off);
+    let status="open";
+    if(openCount===0)status="done";else if(d&&d<today)status="overdue";else if(d&&(d-today)/864e5<=21)status="soon";
+    const flag=status==="overdue"?'<span class="flag overdue">overdue</span>':status==="soon"?'<span class="flag soon">due soon</span>':status==="done"?'<span class="flag done">complete</span>':"";
+    const dstr=d?fmtDate(d):(e.dDay?"":"set competition date");
+
+    const itemsHtml=items.filter(t=>!(state.hideDone&&e.checks[t.id]&&e.checks[t.id].done)).map(t=>{
+      const c=e.checks[t.id]||{};const isd=!!c.done;
+      const member=c.by?team.find(m=>m.id===c.by):null;
+      const opts=`<option value="">\u2014 verified by \u2014</option>`+team.map(m=>`<option value="${m.id}" ${c.by===m.id?"selected":""}>${esc(m.name||"(unnamed)")}${m.role?" \u00b7 "+esc(m.role):""}</option>`).join("");
+      const dateTxt=isd&&c.date?("\u2713 "+fmtDate(new Date(c.date))+(member?"":(c.byName?" \u00b7 "+esc(c.byName):""))):"";
+      const verifier=member?member.name:(c.byName||"verified");
+      const byText=isd?`<span class="by-text">\u2611 ${esc(verifier)}${c.date?" \u00b7 "+fmtDate(new Date(c.date)):""}</span>`:`<span class="by-text open">\u2610</span>`;
+      return `<div class="item ${isd?"is-done":""}">
+        <input type="checkbox" data-action="done" data-id="${t.id}" ${isd?"checked":""} aria-label="mark done">
+        <div class="item-main"><span class="item-text">${esc(t.text)}</span>
+          <span class="tags"><span class="tag">${t.cat}</span>${t.wt?`<span class="tag wt">WT ${esc(t.wt)}</span>`:""}<button class="tag info" data-action="info" data-id="${t.id}">\u24d8 details</button></span></div>
+        <div class="item-by"><select data-action="by" data-id="${t.id}" ${team.length?"":"disabled"}>${opts}</select>
+          <span class="date">${dateTxt}</span>${byText}</div></div>`;
+    }).join("")||'<div class="item"><span class="hint" style="padding:4px">All items in this deadline are complete.</span></div>';
+
+    let remindPanel="";
+    if(state.openReminder===p.key){
+      const m=buildEmail(p.key);
+      remindPanel=`<div class="remind">
+        <div class="rrow"><div class="lbl">To</div><input value="${esc(m.to)}" readonly placeholder="set organiser email in event details"></div>
+        <div class="rrow"><div class="lbl">Subject</div><input value="${esc(m.subject)}" readonly></div>
+        <div class="rrow"><div class="lbl">Message \u2014 ${m.count} open item${m.count===1?"":"s"}</div><textarea id="rbody" readonly>${esc(m.body)}</textarea></div>
+        <div class="ractions"><a class="btn primary" href="${m.mailto}">Open in email app</a>
+          <button class="btn" data-action="copy-email">Copy message</button>
+          <button class="btn" data-action="close-remind">Close</button></div></div>`;
+    }
+    periodsHtml+=`<section class="period ${status}">
+      <div class="period-head"><div class="ph-l"><span class="dot"></span><h3>${esc(p.label)}</h3><span class="ph-date">${p.sub?esc(p.sub)+(d?" \u00b7 ":""):""}${d?esc(dstr):(p.sub?"":esc(dstr))}</span></div>
+        <div class="ph-r">${flag}<span class="count"><b>${openCount}</b> open / ${items.length}</span>
+          <button class="btn sm btn-remind" data-action="remind" data-period="${p.key}" ${openCount===0?"disabled":""}>\u2709 Reminder</button></div></div>
+      ${remindPanel}<div class="items">${itemsHtml}</div></section>`;
+  });
+
+  const dDayStr=e.dDay?fmtDate(new Date(e.dDay+"T00:00:00")):"(date not set)";
+  const printHeader=`<div class="print-only"><h1>${esc(e.name||"Competition")} \u2014 Event Team checklist</h1>
+    <div class="meta">${esc(e.grade||"")}${e.grade&&e.venue?" \u00b7 ":""}${esc(e.venue||"")} \u00b7 Competition date: ${esc(dDayStr)} \u00b7 Organiser: ${esc(e.organizerName||"\u2014")}<br>Progress: ${done}/${inScope.length} (${pct}%)${state.catFilter!=="all"?" \u00b7 filter: "+esc(CATS[state.catFilter]):""} \u00b7 Generated ${fmtDate(new Date())}</div></div>`;
+
+  app.innerHTML=printHeader+`
+  <div class="grid2">
+    <div class="card"><h2><span class="accent"></span>Event details</h2><div class="body">
+      <div class="field"><label class="lbl">Competition name</label><input data-field="name" value="${esc(e.name)}" placeholder="e.g. Swiss Open 2026"></div>
+      <div class="row2"><div class="field"><label class="lbl">Grade / type</label><input data-field="grade" value="${esc(e.grade)}" placeholder="e.g. National / G1"></div>
+        <div class="field"><label class="lbl">Competition date (D-day)</label><input type="date" data-field="dDay" value="${esc(e.dDay)}"></div></div>
+      <div class="field"><label class="lbl">Venue</label><input data-field="venue" value="${esc(e.venue)}" placeholder="Hall, city"></div>
+      <div class="row2"><div class="field"><label class="lbl">Organiser \u2014 name</label><input data-field="organizerName" value="${esc(e.organizerName)}" placeholder="Organiser / club contact"></div>
+        <div class="field"><label class="lbl">Organiser \u2014 email</label><input data-field="organizerEmail" value="${esc(e.organizerEmail)}" placeholder="reminders are addressed here"></div></div>
+      <button class="btn danger sm" data-action="del-event" style="margin-top:4px">Delete this event</button>
+    </div></div>
+    <div class="card"><h2><span class="accent"></span>Event team \u2014 responsible people</h2><div class="body">
+      ${teamRows||'<p class="hint" style="margin-top:0">No people yet. Add the responsible people \u2014 they become the options in each item\u2019s \u201cverified by\u201d dropdown.</p>'}
+      <button class="btn sm" data-action="add-member" style="margin-top:6px">+ Add person</button>
+      <p class="hint">Name and role appear in the dropdown; email is optional.</p>
+    </div></div>
+  </div>
+  <div class="toolbar"><select data-action="catfilter">${catOpts}</select>
+    <label class="chk"><input type="checkbox" data-action="hidedone" ${state.hideDone?"checked":""}> Hide completed</label>
+    <div class="progress"><div class="bar"><i style="width:${pct}%"></i></div><b>${done}/${inScope.length} \u00b7 ${pct}%</b></div></div>
+  ${periodsHtml}`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset.field&&t.dataset.field!=="dDay"){const o=ev();if(o){o[t.dataset.field]=t.value;saveSoon();}return;}
+  if(t.dataset.teamField){const o=ev();const m=o&&o.team.find(x=>x.id===t.dataset.pid);if(m){m[t.dataset.teamField]=t.value;saveSoon();}return;}
+  if(t.dataset.doc){state.docs[t.dataset.doc].url=t.value;saveSoon();return;}
+});
+document.addEventListener("change",e=>{
+  const t=e.target,a=t.dataset.action;
+  if(t.dataset.field==="dDay"){const o=ev();if(o){o.dDay=t.value;save();render();}return;}
+  if(a==="select-event"){state.currentId=t.value;state.openReminder=null;save();render();return;}
+  if(a==="catfilter"){state.catFilter=t.value;save();render();return;}
+  if(a==="hidedone"){state.hideDone=t.checked;save();render();return;}
+  if(a==="done"){const o=ev();const c=o.checks[t.dataset.id]||(o.checks[t.dataset.id]={});c.done=t.checked;if(c.done&&!c.date)c.date=new Date().toISOString();save();render();return;}
+  if(a==="by"){const o=ev();const c=o.checks[t.dataset.id]||(o.checks[t.dataset.id]={});c.by=t.value||null;if(c.by){c.done=true;if(!c.date)c.date=new Date().toISOString();}save();render();return;}
+  if(t.id==="docFileInput"){const f=t.files&&t.files[0];if(f&&_pendingDocKey)uploadDocFile(_pendingDocKey,f);t.value="";_pendingDocKey=null;return;}
+  if(a==="import-file"){const f=t.files&&t.files[0];if(f)handleImport(f);t.value="";return;}
+});
+document.addEventListener("click",e=>{
+  if(e.target.id==="modal"){closeModal();return;}
+  const el=e.target.closest("[data-action]");if(!el)return;const a=el.dataset.action;
+  if(a==="new-event"){const n=newEvent();state.events.push(n);state.currentId=n.id;state.openReminder=null;save();render();return;}
+  if(a==="sample-event"){const n=sampleEvent();state.events.push(n);state.currentId=n.id;state.openReminder=null;save();render();toast("Loaded sample: Bern Open");return;}
+  if(a==="del-event"){let ok=true;try{ok=confirm("Delete this event and its checklist progress?");}catch(_){}if(!ok)return;state.events=state.events.filter(x=>x.id!==state.currentId);state.currentId=state.events[0]?state.events[0].id:null;save();render();return;}
+  if(a==="add-member"){ev().team.push({id:genId(),name:"",role:"",email:""});save();render();return;}
+  if(a==="del-member"){const o=ev();o.team=o.team.filter(m=>m.id!==el.dataset.pid);save();render();return;}
+  if(a==="info"){openDetail(el.dataset.id);return;}
+  if(a==="docs"||a==="open-docs"){openDocs();return;}
+  if(a==="upload-docfile"){_pendingDocKey=el.dataset.k;const fi=$("#docFileInput");if(fi)fi.click();return;}
+  if(a==="view-docfile"){openDocViewer(el.dataset.k);return;}
+  if(a==="remove-docfile"){const k=el.dataset.k;delDocFile(k);if(state.docs[k])delete state.docs[k].file;save();openDocs();toast("File removed");return;}
+  if(a==="save-docs"){save();closeModal();render();toast("Saved document links");return;}
+  if(a==="close-modal"){closeModal();return;}
+  if(a==="remind"){state.openReminder=state.openReminder===el.dataset.period?null:el.dataset.period;render();return;}
+  if(a==="close-remind"){state.openReminder=null;render();return;}
+  if(a==="copy-email"){const ta=$("#rbody");if(ta){ta.select();let ok=false;try{ok=document.execCommand("copy");}catch(_){}if(navigator.clipboard)navigator.clipboard.writeText(ta.value).then(()=>toast("Message copied")).catch(()=>toast(ok?"Message copied":"Select & copy the text"));else toast(ok?"Message copied":"Select & copy the text");}return;}
+  if(a==="export-csv"){exportCSV();return;}
+  if(a==="backup"){download(JSON.stringify(state,null,2),"stkd-competition-tracker.json","application/json");toast("Backup downloaded");return;}
+  if(a==="import"){$("#importFile").click();return;}
+  if(a==="print"){window.print();return;}
+});
+
+/* ---------- CSV ---------- */
+function csvCell(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function exportCSV(){
+  const e=ev();if(!e){toast("No event");return;}
+  const head=["ID","Category","WT ref","Item","Deadline","Due date","Status","Verified by","Verified on"];
+  const lines=[head.map(csvCell).join(",")];
+  ITEMS.forEach(t=>{const c=e.checks[t.id]||{};const p=PERIODS.find(x=>x.key===t.due);const d=periodDate(e.dDay,p.off);
+    const member=c.by?(e.team.find(m=>m.id===c.by)||{}):null;const by=member?(member.name||""):(c.byName||"");
+    lines.push([t.id,CATS[t.cat],t.wt,t.text,p.label,d?d.toISOString().slice(0,10):"",c.done?"Done":"Open",by,c.date?c.date.slice(0,10):""].map(csvCell).join(","));});
+  download("\ufeff"+lines.join("\r\n"),(e.name||"event").replace(/[^\w-]+/g,"_")+"-checklist.csv","text/csv");toast("Exported CSV");
+}
+function parseCSV(text){const rows=[];let row=[],f="",i=0,q=false;text=text.replace(/\r\n?/g,"\n");
+  while(i<text.length){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){f+='"';i++;}else q=false;}else f+=ch;}
+    else{if(ch==='"')q=true;else if(ch===",")
+{row.push(f);f="";}else if(ch==="\n"){row.push(f);rows.push(row);row=[];f="";}else f+=ch;}
+    i++;}
+  if(f.length||row.length){row.push(f);rows.push(row);}return rows;}
+function handleImport(file){const r=new FileReader();r.onload=()=>{const txt=r.result;const isJson=file.name.toLowerCase().endsWith(".json")||/^\s*\{/.test(txt);isJson?importJSON(txt):importCSV(txt);};r.readAsText(file);}
+function importJSON(txt){try{const d=JSON.parse(txt);if(d&&Array.isArray(d.events)){state=Object.assign({catFilter:"all",hideDone:false,openReminder:null,docs:JSON.parse(JSON.stringify(DEFAULT_DOCS))},d);if(!state.docs)state.docs=JSON.parse(JSON.stringify(DEFAULT_DOCS));if(!ev()&&state.events[0])state.currentId=state.events[0].id;save();render();toast("Backup restored");}else toast("Not a valid backup file");}catch(_){toast("Could not read file");}}
+function importCSV(txt){
+  const e=ev();if(!e){toast("Create an event first, then import");return;}
+  const rows=parseCSV(txt).filter(r=>r.length&&r.some(c=>c!==""));if(!rows.length){toast("Empty file");return;}
+  const head=rows[0].map(h=>h.trim().toLowerCase());const idx=n=>head.indexOf(n);
+  const iId=idx("id"),iSt=idx("status"),iBy=idx("verified by"),iOn=idx("verified on");
+  if(iId<0){toast("CSV needs an ID column");return;}
+  let n=0;
+  for(let r=1;r<rows.length;r++){const row=rows[r];const id=(row[iId]||"").trim();const t=ITEMS.find(x=>x.id===id);if(!t)continue;
+    const c=e.checks[id]||(e.checks[id]={});
+    if(iSt>=0)c.done=/^(done|yes|true|x|1|complete|\u2713)$/i.test((row[iSt]||"").trim());
+    if(iOn>=0&&(row[iOn]||"").trim()){const dt=new Date((row[iOn]).trim());if(!isNaN(dt))c.date=dt.toISOString();}
+    if(c.done&&!c.date)c.date=new Date().toISOString();
+    if(iBy>=0){const nm=(row[iBy]||"").trim();if(nm){const m=e.team.find(x=>(x.name||"").trim().toLowerCase()===nm.toLowerCase());c.by=m?m.id:null;if(!m)c.byName=nm;else delete c.byName;}}
+    n++;}
+  save();render();toast("Imported "+n+" rows");
+}
+
+/* ---------- init ---------- */
+(async function(){const s=await store.load();if(s&&Array.isArray(s.events)){state=Object.assign(state,s);state.openReminder=null;if(!state.docs)state.docs=JSON.parse(JSON.stringify(DEFAULT_DOCS));if(!ev()&&state.events[0])state.currentId=state.events[0].id;}render();})();
+</script>
